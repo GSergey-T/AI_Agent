@@ -1,0 +1,11 @@
+spring:
+  ai:
+    model:
+      chat: openai
+
+    openai:
+      base-url: https://api.deepseek.com
+      api-key: ${DEEPSEEK_API_KEY}
+
+      chat:
+        model: deepseek-v4-pro

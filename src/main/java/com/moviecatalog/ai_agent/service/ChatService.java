@@ -9,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 
@@ -26,7 +27,7 @@ public class ChatService {
 
     public ChatResponse sendMessage(ChatRequest request) {
         String answer = chatClient.prompt()
-                .system(Constants.SYSTEM_PROMPT_V1)
+                .system(Constants.SYSTEM_PROMPT_V2)
                 .user(request.getMessage())
                 .tools(tools)
                 .advisors(SessionAdvisors.session(request.getConversationId()))
@@ -34,6 +35,16 @@ public class ChatService {
                 .content();
         
         return new ChatResponse(answer);
+    }
+
+    public Flux<String> streamMessage(ChatRequest request) {
+        return chatClient.prompt()
+                .system(Constants.SYSTEM_PROMPT_V2)
+                .user(request.getMessage())
+                .tools(tools)
+                .advisors(SessionAdvisors.session(request.getConversationId()))
+                .stream()
+                .content();
     }
 
 //    public MovieSearchCriteria extractMovieCriteria(ChatRequest request) {

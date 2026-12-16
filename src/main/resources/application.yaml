@@ -5,7 +5,22 @@ spring:
   application:
     name: ai-agent
     
+  profiles:
+    default: ollama
+    
   ai:
+    model:
+      chat: ollama
+      
+      #openAI required by default, off this options
+      audio:
+        speech: none
+        transcription: none
+      embedding: none
+      decision: none
+      image: none
+      moderation: none
+      
     ollama:
       base-url: http://localhost:11434
       chat:

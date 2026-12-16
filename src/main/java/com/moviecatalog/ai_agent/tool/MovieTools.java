@@ -1,6 +1,7 @@
 package com.moviecatalog.ai_agent.tool;
 
 import com.moviecatalog.ai_agent.dto.MovieSearchCriteriaDTO;
+import com.moviecatalog.ai_agent.dto.MovieToolResult;
 import com.moviecatalog.ai_agent.dto.movie_catalog.MovieResponseDTO;
 import com.moviecatalog.ai_agent.rest.MovieCatalogClient;
 import lombok.AccessLevel;
@@ -24,42 +25,75 @@ public class MovieTools implements AgentTool {
     }
 
     @Tool(description = """
-            Get the complete list of movies from the movie catalog.
-            Use this tool when the user asks to show, list, or get movies from the catalog.
-            """)
-    public List<MovieResponseDTO> getAllMovies() {
+            Retrieve the complete list of movies from the Movie Catalog.
+            
+            Use this tool when the user asks to:
+            - Show all movies.
+            - List all movies in the catalog.
+            - Get an overview of the movie catalog.
+            
+            Do not use this tool when the user specifies
+            filtering criteria such as release year or duration.
+            Use the searchMoviesByReleaseYearAndDuration tool instead.
+            """
+            //            , returnDirect = true
+    )
+    public List<MovieToolResult> getAllMovies() {
         log.info("Get all movies");
-        List<MovieResponseDTO> movies = movieCatalogClient.getAllMovies();
-        log.info("Received {} movies from Movie Catalog", movies.size());
-        return movies;
+        List<MovieResponseDTO> response = movieCatalogClient.getAllMovies();
+        log.info("Received {} movies from Movie Catalog", response.size());
+        List<MovieToolResult> result = response.stream()
+                .map(el -> new MovieToolResult(el.getTitle(), el.getReleaseYear(), el.getDurationMinutes()))
+                .toList();
+        return result;
     }
 
-    @Tool(name = "searchMoviesByReleaseYearAndDuration", description = """
-            Search movies in the movie catalog.
-            
-            Use this tool when the user asks to find movies
-            by release year or duration.
-            
-            Parameters:
-            - releaseYearFrom: minimum release year, inclusive.
-            - releaseYearTo: maximum release year, inclusive.
-            - minDurationMinutes: minimum movie duration, inclusive.
-            - maxDurationMinutes: maximum movie duration, inclusive.
-            
-            If a criterion is not specified, pass null.
-            """
+    @Tool(name = "searchMoviesByReleaseYearAndDuration",
+            description = """
+                    Search for movies in the Movie Catalog using release year and/or duration criteria.
+                    
+                    Use this tool when the user asks to find movies
+                    based on their release year or running time.
+                    
+                    Do not use this tool for filtering by title, actor,
+                    director, genre, or other criteria that are not supported.
+                    
+                    All specified range boundaries are inclusive.
+                    
+                    Interpret user requests carefully:
+                    - "After 2010" means releaseYearFrom = 2011.
+                    - "Before 2010" means releaseYearTo = 2009.
+                    - "More than 130 minutes" means minDurationMinutes = 131.
+                    - "At least 130 minutes" means minDurationMinutes = 130.
+                    
+                    Only provide parameters corresponding to criteria specified by the user.
+                    Omit parameters for unspecified criteria.
+                    """
+//            , returnDirect = true
     )
-    public List<MovieResponseDTO> searchMoviesByReleaseYearAndDuration(
-            @ToolParam(description = "Minimum release year, or null if unspecified")
+    public List<MovieToolResult> searchMoviesByReleaseYearAndDuration(
+            @ToolParam(
+                    description = "Minimum release year, inclusive",
+                    required = false
+            )
             Integer releaseYearFrom,
 
-            @ToolParam(description = "Maximum release year, or null if unspecified")
+            @ToolParam(
+                    description = "Maximum release year, inclusive",
+                    required = false
+            )
             Integer releaseYearTo,
 
-            @ToolParam(description = "Minimum duration in minutes, or null if unspecified")
+            @ToolParam(
+                    description = "Minimum movie duration in minutes, inclusive",
+                    required = false
+            )
             Integer durationFrom,
 
-            @ToolParam(description = "Maximum duration in minutes, or null if unspecified")
+            @ToolParam(
+                    description = "Maximum movie duration in minutes, inclusive",
+                    required = false
+            )
             Integer durationTo) {
 
         log.info("Searching movies by criteria: releaseYearFrom={}, releaseYearTo={}, durationFrom={}, durationTo={}",
@@ -71,10 +105,12 @@ public class MovieTools implements AgentTool {
 
         MovieSearchCriteriaDTO criteria = new MovieSearchCriteriaDTO(releaseYearFrom, releaseYearTo, durationFrom, durationTo);
 
-        List<MovieResponseDTO> result = movieCatalogClient.getByCriteria(criteria);
+        List<MovieResponseDTO> response = movieCatalogClient.getByCriteria(criteria);
+        log.info("Found {} movies", response.size());
+        List<MovieToolResult> result = response.stream()
+                .map(el -> new MovieToolResult(el.getTitle(), el.getReleaseYear(), el.getDurationMinutes()))
+                .toList();
 
-        log.info("Found {} movies", result.size());
-        
         return result;
     }
 }
