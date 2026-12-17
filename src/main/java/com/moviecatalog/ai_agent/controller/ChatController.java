@@ -1,7 +1,7 @@
 package com.moviecatalog.ai_agent.controller;
 
+import com.moviecatalog.ai_agent.dto.api.AgentResponse;
 import com.moviecatalog.ai_agent.dto.api.ChatRequest;
-import com.moviecatalog.ai_agent.dto.api.ChatResponse;
 import com.moviecatalog.ai_agent.service.ChatService;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -22,8 +22,8 @@ public class ChatController {
     }
 
     @PostMapping("chat")
-    public ResponseEntity<ChatResponse> chat(@RequestBody ChatRequest request) {
-        ChatResponse response = chatService.sendMessage(request);
+    public ResponseEntity<AgentResponse> chat(@RequestBody ChatRequest request) {
+        AgentResponse response = chatService.sendMessage(request);
         return ResponseEntity.ok(response);
     }
 

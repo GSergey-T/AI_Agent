@@ -106,7 +106,9 @@ public class MovieTools implements AgentTool {
         MovieSearchCriteriaDTO criteria = new MovieSearchCriteriaDTO(releaseYearFrom, releaseYearTo, durationFrom, durationTo);
 
         List<MovieResponseDTO> response = movieCatalogClient.getByCriteria(criteria);
+        
         log.info("Found {} movies", response.size());
+        
         List<MovieToolResult> result = response.stream()
                 .map(el -> new MovieToolResult(el.getTitle(), el.getReleaseYear(), el.getDurationMinutes()))
                 .toList();

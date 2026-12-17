@@ -1,9 +1,12 @@
 package com.moviecatalog.ai_agent.service;
 
+import com.moviecatalog.ai_agent.dto.api.AgentResponse;
 import com.moviecatalog.ai_agent.promt.Constants;
 import com.moviecatalog.ai_agent.dto.api.ChatRequest;
-import com.moviecatalog.ai_agent.dto.api.ChatResponse;
 import com.moviecatalog.ai_agent.tool.AgentTool;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.springframework.ai.chat.client.ChatClient;
@@ -12,6 +15,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -19,22 +23,29 @@ public class ChatService {
 
     ChatClient chatClient;
     List<AgentTool> tools;
+    Validator validator;
 
-    public ChatService(ChatClient chatClient, List<AgentTool> tools) {
+    public ChatService(ChatClient chatClient, List<AgentTool> tools, Validator validator) {
         this.chatClient = chatClient;
         this.tools = tools;
+        this.validator = validator;
     }
 
-    public ChatResponse sendMessage(ChatRequest request) {
-        String answer = chatClient.prompt()
+    public AgentResponse sendMessage(ChatRequest request) {
+        AgentResponse response = chatClient.prompt()
                 .system(Constants.SYSTEM_PROMPT_V2)
                 .user(request.getMessage())
                 .tools(tools)
                 .advisors(SessionAdvisors.session(request.getConversationId()))
                 .call()
-                .content();
+                .entity(AgentResponse.class);
+
+        Set<ConstraintViolation<AgentResponse>> violations = validator.validate(response);
+
+        if (!violations.isEmpty())
+            throw new ConstraintViolationException("Invalid response from LLM", violations);
         
-        return new ChatResponse(answer);
+        return response;
     }
 
     public Flux<String> streamMessage(ChatRequest request) {
@@ -46,17 +57,4 @@ public class ChatService {
                 .stream()
                 .content();
     }
-
-//    public MovieSearchCriteria extractMovieCriteria(ChatRequest request) {
-//        return chatClient.prompt()
-//                .system("""
-//                    Extract movie search criteria from the user's message.
-//                    Return releaseYearFrom and maxDurationMinutes.
-//                    If a value is not specified, return null.
-//                    """)
-//                .advisors(SessionAdvisors.session(request.getConversationId()))
-//                .user(request.getMessage())
-//                .call()
-//                .entity(MovieSearchCriteria.class);
-//    }
 }
